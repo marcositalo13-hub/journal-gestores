@@ -1,3 +1,5 @@
+import { verificarEstruturas } from "@/lib/coletor/estrutura";
+import { depsEstruturaReais } from "@/lib/coletor/estrutura-servidor";
 import { executarColeta, resumo } from "@/lib/coletor/executar";
 
 export const runtime = "nodejs";
@@ -14,7 +16,10 @@ export async function GET(request: Request) {
   if (request.headers.get("authorization") !== `Bearer ${secret}`) return json({ erro: "não autorizado" }, 401);
 
   try {
-    const relatorio = resumo(await executarColeta({ aplicar: true }));
+    const completo = await executarColeta({ aplicar: true });
+    // grupos/colunas/rótulos mudaram desde a última rodada? push só para o mantenedor (nunca derruba a coleta)
+    await verificarEstruturas(completo.detalhe.depois?.quadros ?? completo.detalhe.antes.quadros, depsEstruturaReais());
+    const relatorio = resumo(completo);
     for (const q of relatorio.quadros) {
       console.log(
         `[coletor] ${q.quadroNome} (${q.quadroId}) criados=${q.itensCriados.length} grupos=${q.gruposCriados.length} ` +

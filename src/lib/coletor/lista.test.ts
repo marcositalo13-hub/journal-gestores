@@ -79,7 +79,7 @@ describe("config do quadro de Pagamentos", () => {
 
 describe("leitura (ler.ts)", () => {
   it("quadro novo limpo: nenhum aviso (sem cadastro, sem recorrência, sem chave, sem coordenação)", () => {
-    const q = ler([api(), api({ status: "Autorizado" })]);
+    const q = ler([api(), api({ status: "Autorizado", por: "Egídio", em: "2026-11-10" })]);
     expect(q.avisos).toEqual([]);
     expect(q.layout).toBe("lista");
     expect(q.grupoFinalizadas).toBe("Visualizados");
@@ -106,6 +106,25 @@ describe("leitura (ler.ts)", () => {
   it("colunas que sobraram no quadro (ex.: Coordenação) são ignoradas, sem aviso", () => {
     const q = ler([api()], [...COLUNAS, { id: "c_c", title: "Coordenação", type: "dropdown" }]);
     expect(q.avisos).toEqual([]);
+  });
+});
+
+describe("grupos novos e autorizados fora do app", () => {
+  const GRUPOS_NOVOS = [...GRUPOS, { id: "g3", title: "Pagamentos OPERAÇÃO SAC", position: "3" }, { id: "g4", title: "Pagamentos TELEFONIA SAC", position: "4" }];
+  const emGrupo = (grupo: string, o: P = {}) => ({ ...api(o), group: { id: grupo as "g1", title: GRUPOS_NOVOS.find((g) => g.id === grupo)!.title } });
+
+  it("todo grupo que não é 'Visualizados' é de entrada: itens dos grupos novos entram na edição e são finalizados normalmente", () => {
+    const q = ler([emGrupo("g3", { nome: "Contrato SAC", valor: 126400.05, venc: "2026-12-09" }), emGrupo("g4", { nome: "Fatura 0800", status: "Autorizado", por: "Egídio" })], COLUNAS, GRUPOS_NOVOS);
+    expect(q.itens.map((i) => i.lista!.finalizada)).toEqual([false, false]);
+    const { itens } = montarItensJornal([q], cfg);
+    expect(itens.map((i) => [i.nome, i.categoria])).toEqual([["Contrato SAC", "aberto"], ["Fatura 0800", "concluido"]]);
+    const p = planejarQuadro(q, janelaPadrao(HOJE), cfg, HOJE);
+    expect(p.acoesArea.map((a) => a.tipo === "seria_finalizado" && [a.itemNome, a.grupo.titulo])).toEqual([["Fatura 0800", "Visualizados"]]);
+  });
+
+  it("Autorizado sem 'Autorizado por' (mudado direto no monday): aviso autorizado_sem_registro; pelo app: nenhum", () => {
+    const q = ler([api({ nome: "Direto no monday", status: "Autorizado", grupo: "g2" }), api({ nome: "Pelo app", status: "Autorizado", por: "Egídio", em: HOJE })]);
+    expect(q.avisos.filter((a) => a.codigo === "autorizado_sem_registro").map((a) => a.itemNome)).toEqual(["Direto no monday"]);
   });
 });
 

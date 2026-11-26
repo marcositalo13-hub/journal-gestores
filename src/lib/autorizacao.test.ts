@@ -211,6 +211,7 @@ describe("textos da interface", () => {
   });
   it("linha do histórico: 'Autorizado por {nome} em {dd/mm}'", () => {
     expect(textoAutorizado({ autorizadoPor: "Egídio", autorizadoEm: "2026-11-10" })).toBe("Autorizado por Egídio em 10/11");
-    expect(textoAutorizado({})).toBe("Autorizado");
+    expect(textoAutorizado({})).toBe("Autorizado fora do app"); // Status mudado direto no monday
+    expect(textoAutorizado({ autorizadoEm: "2026-11-17" })).toBe("Autorizado fora do app em 17/11");
   });
 });

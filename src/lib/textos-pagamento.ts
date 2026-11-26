@@ -10,7 +10,11 @@ export function perguntaAutorizacao(item: { nome: string; valor?: number; data: 
   return `Autorizar ${item.nome}${valor}${venc}?`;
 }
 
-/** "Autorizado por Egídio em 10/11" (encolhe se faltar o nome ou a data) */
+/**
+ * "Autorizado por Egídio em 10/11". Sem "Autorizado por" o Status foi mudado direto no monday, sem passar pelo app:
+ * "Autorizado fora do app" (com a data, se houver).
+ */
 export function textoAutorizado(i: { autorizadoPor?: string; autorizadoEm?: string }): string {
-  return `Autorizado${i.autorizadoPor ? ` por ${i.autorizadoPor}` : ""}${i.autorizadoEm ? ` em ${ddmm(i.autorizadoEm)}` : ""}`;
+  const em = i.autorizadoEm ? ` em ${ddmm(i.autorizadoEm)}` : "";
+  return i.autorizadoPor ? `Autorizado por ${i.autorizadoPor}${em}` : `Autorizado fora do app${em}`;
 }

@@ -79,12 +79,12 @@ export const SEM_AREA = "Sem área";
 /**
  * O item entra na edição?
  * por_mes: ocorrências em grupos de mês e avulsos ("Não recorrente") ainda no Cadastro.
- * por_area: tudo o que está nos grupos de área (inclusive o item recorrente vivo) e em finalizadas (histórico).
+ * por_area: tudo, em qualquer grupo: os de área, grupos novos criados no monday (dono pela coluna Área) e finalizadas.
  * lista (Pagamentos): todos os grupos (o histórico de autorizados inclui os já finalizados).
  */
 function entra(it: ItemNormalizado, cfg: JornalConfig): boolean {
   if (it.lista) return true;
-  if (it.porArea) return it.porArea.areaGrupo !== null || it.porArea.finalizada;
+  if (it.porArea) return true; // todo grupo de entrada (inclusive os novos, fora do config) e o de finalizadas
   if (it.noCadastro) return parseFrequencia(it.recorrencia) === "nao_recorrente"; // regras recorrentes já têm ocorrências
   return parseGrupoMes(it.grupo.titulo, cfg) !== null;
 }

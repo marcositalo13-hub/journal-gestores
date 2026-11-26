@@ -1,6 +1,7 @@
 import { parseGrupoMes } from "../calendario";
 import { COLUNA_ANCORA, getConfig, gestorDaArea, grupoFinalizadasDoQuadro, type JornalConfig, type LayoutQuadro, type QuadroConfig, type TipoColuna, type TipoQuadro } from "../config";
 import { mondayQuery } from "../monday/client";
+import { estruturaDoQuadro, type Estrutura } from "./estrutura";
 import { parseFrequencia } from "../recorrencia";
 import { mesmoRotulo, parseRotulosDaColuna, resolverRotulo, type RotuloColuna } from "../rotulos";
 
@@ -63,6 +64,7 @@ export interface Aviso {
     | "regra_sem_data"
     | "obrigatoria_vazia"
     | "status_vazio"
+    | "autorizado_sem_registro"
     | "travado_sem_motivo"
     | "cadastro_sem_recorrencia"
     | "prazo_movido_para_subitens"
@@ -102,7 +104,7 @@ export type ClasseItem = "regra" | "ocorrencia" | "unico";
 
 export interface DadosPorArea {
   classe: ClasseItem;
-  /** área do grupo em que o item está; null no grupo de finalizadas ou em grupo desconhecido */
+  /** área do grupo em que o item está; null no grupo de finalizadas ou num grupo que não é área (grupo novo criado no monday) */
   areaGrupo: string | null;
   /** está no grupo de finalizadas? */
   finalizada: boolean;
@@ -154,6 +156,8 @@ export interface QuadroLido {
   colunas: Record<string, ColunaMapeada | null>;
   itens: ItemNormalizado[];
   avisos: Aviso[];
+  /** fotografia de grupos, colunas e rótulos (para o alerta de mudança de estrutura) */
+  estrutura?: Estrutura;
 }
 
 // ---------- GraphQL ----------
@@ -194,6 +198,7 @@ const TIPOS_ACEITOS: Record<TipoColuna, string[]> = {
 };
 
 const vazio = (s: string | null | undefined) => !s || s.trim() === "";
+const COLUNA_AUTORIZADO_POR = "Autorizado por";
 
 async function buscarQuadro(id: string): Promise<{ quadro: QuadroApi; itens: ItemApi[] } | null> {
   const data = await mondayQuery<{ boards: QuadroApi[] }>(Q_QUADRO, { ids: [id] });
@@ -327,8 +332,12 @@ export function normalizarQuadro(qc: QuadroConfig, quadro: QuadroApi, itensApi: 
     }
     // Status vazio não esconde o item (conta como "aberto"), mas pede correção.
     if (idPorTitulo[tipoCfg.status] && !n.status?.trim()) {
-      const area = n.porArea ? (areaDaColuna(n, cfg) ?? n.porArea.areaGrupo) : null;
+      const area = n.porArea ? (areaDaColuna(n, cfg) ?? n.porArea.areaGrupo ?? n.grupo.titulo) : null;
       av({ ...ctx, codigo: "status_vazio", mensagem: `"${n.nome}"${area ? ` (${area})` : ""}: Status vazio; o item aparece como aberto. Preencha o Status no monday.` });
+    }
+    // Pagamento "Autorizado" sem "Autorizado por": alguém mudou o Status direto no monday, sem passar pelo app.
+    if (lista && idPorTitulo[COLUNA_AUTORIZADO_POR] && mesmoRotulo(n.status, tipoCfg.status_concluido) && vazio(valores[COLUNA_AUTORIZADO_POR]?.text)) {
+      av({ ...ctx, codigo: "autorizado_sem_registro", mensagem: `"${n.nome}": "${tipoCfg.status_concluido}" sem "${COLUNA_AUTORIZADO_POR}" (autorizado direto no monday, fora do app).` });
     }
     if (tipoCfg.status_travado && mesmoRotulo(n.status, tipoCfg.status_travado) && vazio(n.motivo)) {
       av({ ...ctx, codigo: "travado_sem_motivo", mensagem: `"${n.nome}": status "${tipoCfg.status_travado}" sem motivo em "${tipoCfg.campo_motivo}".` });
@@ -344,7 +353,7 @@ export function normalizarQuadro(qc: QuadroConfig, quadro: QuadroApi, itensApi: 
       av({
         ...ctx,
         codigo: "regra_sem_data",
-        mensagem: `Atividade recorrente "${n.nome}" (${n.porArea?.areaGrupo}): sem "${tipoCfg.data}". Sem ele a recorrência não avança quando a atividade é concluída.`,
+        mensagem: `Atividade recorrente "${n.nome}" (${n.porArea?.areaGrupo ?? n.grupo.titulo}): sem "${tipoCfg.data}". Sem ele a recorrência não avança quando a atividade é concluída.`,
       });
     }
     if (n.porArea?.finalizada && n.porArea.classe !== "regra" && !gestorDaArea(areaDaColuna(n, cfg), cfg)) {
@@ -368,7 +377,7 @@ export function normalizarQuadro(qc: QuadroConfig, quadro: QuadroApi, itensApi: 
     const t = g.title.trim();
     if (porArea) {
       if (t !== cfg.grupo_finalizadas && !gestorDaArea(t, cfg)) {
-        av({ codigo: "grupo_desconhecido", mensagem: `Grupo "${t}" não é uma área do config nem "${cfg.grupo_finalizadas}"; seus itens são ignorados.` });
+        av({ codigo: "grupo_desconhecido", mensagem: `Grupo "${t}" não é uma área do config nem "${cfg.grupo_finalizadas}"; seus itens entram normalmente, com o gestor da coluna Área (vazia: "Sem área").` });
       }
     } else if (lista) {
       // lista: todo grupo vale (o de entrada e o de finalizados); nada a avisar
@@ -389,6 +398,7 @@ export function normalizarQuadro(qc: QuadroConfig, quadro: QuadroApi, itensApi: 
     colunas,
     itens,
     avisos,
+    estrutura: estruturaDoQuadro(quadro),
   };
 }
 
@@ -404,7 +414,7 @@ export function classificarItem(recorrencia: string | null, chave: string | null
  * avançar. Vira item "sem prazo" na edição e aviso no coletor.
  */
 export function ehRegraSemData(it: Pick<ItemNormalizado, "porArea" | "data" | "datasSubitens">): boolean {
-  return it.porArea?.classe === "regra" && it.porArea.areaGrupo !== null && !it.porArea.finalizada && !it.data && it.datasSubitens.length === 0;
+  return it.porArea?.classe === "regra" && !it.porArea.finalizada && !it.data && it.datasSubitens.length === 0;
 }
 
 /** O item está no grupo de finalizados (por_area ou lista)? */

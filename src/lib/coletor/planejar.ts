@@ -101,11 +101,13 @@ function planejarPorArea(q: QuadroLido, plano: PlanoQuadro, ref: DataISO, cfg: J
 
   for (const it of q.itens) {
     const pa = it.porArea;
-    if (!pa || pa.finalizada || !pa.areaGrupo) continue; // finalizadas (inclui recorrências encerradas) e grupos desconhecidos: nada a fazer
+    if (!pa || pa.finalizada) continue; // finalizadas (inclui recorrências encerradas): nada a fazer
     const ctx = { itemId: it.id, itemNome: it.nome };
 
+    // Todo grupo que não é o de finalizadas é de entrada. Só um grupo de área preenche a coluna Área; num grupo novo
+    // (criado no monday, fora do config) vale a Área que o item já tiver.
     const atual = it.valores["Área"]?.labels ?? [];
-    if (q.colunas["Área"] && !(atual.length === 1 && atual[0] === pa.areaGrupo)) {
+    if (pa.areaGrupo && q.colunas["Área"] && !(atual.length === 1 && atual[0] === pa.areaGrupo)) {
       areas.push({ tipo: "area_atualizada", ...ctx, area: pa.areaGrupo, areaAtual: atual.join(", ") || null });
     }
 

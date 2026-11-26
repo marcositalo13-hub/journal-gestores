@@ -62,12 +62,29 @@ describe("classificação", () => {
     expect(q.avisos.filter((a) => a.codigo === "grupo_cadastro_ausente")).toEqual([]);
   });
 
-  it("grupo que não é área nem finalizadas → grupo_desconhecido, mesmo vazio; seus itens são ignorados", () => {
-    const gs = [...grupos, { id: "gx", title: "Novembro 2026", position: "9" }];
-    const q = ler([{ id: "1", grupo: "Novembro 2026", status: "Concluído", prazo: "2026-10-01" }], gs);
-    expect(q.avisos.filter((a) => a.codigo === "grupo_desconhecido").map((a) => a.mensagem)).toEqual([expect.stringContaining("Novembro 2026")]);
-    expect(planejarQuadro(q, JANELA, cfg, HOJE).acoesArea).toEqual([]);
-    expect(montarItensJornal([q], cfg).itens).toEqual([]);
+  it("grupo novo (não é área nem finalizadas): avisado, mas é de entrada — itens entram, finalizam e recorrem; a Área não é sobrescrita", () => {
+    const NOVO = "Projetos especiais";
+    const gs = [...grupos, { id: "gx", title: NOVO, position: "9" }];
+    const q = ler(
+      [
+        { id: "1", grupo: NOVO, status: "Concluído", prazo: "2026-10-01", area: ADM },
+        { id: "2", grupo: NOVO, status: "Em andamento", prazo: "2026-11-10" },
+        { id: "3", grupo: NOVO, rec: "4. Mensal", status: "Concluído", prazo: "2026-11-03", ancora: "2026-11-03", area: ADM },
+      ],
+      gs,
+    );
+    expect(q.avisos.filter((a) => a.codigo === "grupo_desconhecido").map((a) => a.mensagem)).toEqual([expect.stringContaining("entram normalmente")]);
+    const p = planejarQuadro(q, JANELA, cfg, HOJE);
+    expect(p.acoesArea.map((a) => [a.tipo, "itemId" in a ? a.itemId : null])).toEqual([
+      ["historico_criado", "3"],
+      ["recorrencia_avancada", "3"],
+      ["seria_finalizado", "1"],
+    ]);
+    expect(montarItensJornal([q], cfg).itens.map((i) => [i.id, i.dono])).toEqual([
+      ["1", "Keite Martins"],
+      ["2", "Sem área"],
+      ["3", "Keite Martins"],
+    ]);
     const vazio = ler([], gs);
     expect(vazio.avisos.some((a) => a.codigo === "grupo_desconhecido")).toBe(true);
   });

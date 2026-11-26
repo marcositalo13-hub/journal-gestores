@@ -113,6 +113,8 @@ export interface JornalConfig {
   abas: Abas;
   /** valores da coluna Tipo que são documentos para assinatura (seção "Para sua assinatura", R4, manchete); comparados como os demais rótulos */
   tipos_assinatura: string[];
+  /** e-mail (leitor) que recebe, só ele, o push de mudança de estrutura dos quadros */
+  mantenedor: string;
   pagamentos: PagamentosConfig;
   notificacoes: Notificacoes;
   /** recorte das fotos por slug ({"joao-silva": "center"}); o padrão é "north" */
@@ -292,6 +294,7 @@ export function validarConfig(c: unknown): JornalConfig {
   if (!Array.isArray(o.tipos_assinatura) || o.tipos_assinatura.length === 0 || !o.tipos_assinatura.every((t) => typeof t === "string" && t.trim() !== "")) {
     erros.push(`"tipos_assinatura" deve ser lista não vazia de textos`);
   }
+  if (typeof o.mantenedor !== "string" || !o.mantenedor.includes("@")) erros.push(`"mantenedor" deve ser um e-mail`);
   const ab = (o.abas ?? {}) as Record<string, unknown>;
   if (typeof o.abas !== "object" || o.abas === null) erros.push(`"abas" deve ser objeto`);
   else {
