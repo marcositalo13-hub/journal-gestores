@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import type { DataISO } from "@/lib/calendario";
 import { areaCurta, getConfig } from "@/lib/config";
 import type { ItemEdicao, ItemSemPrazo } from "@/lib/edicao/itens";
-import { urgenciaDoItem } from "@/lib/edicao/urgencia";
+import { diasSemAtualizacao, textoSemAtualizacao, urgenciaDoItem } from "@/lib/edicao/urgencia";
 import { cn } from "@/lib/utils";
 import { BotaoItem } from "./botao-item";
 import { ConteudoLinha } from "./linha";
@@ -51,6 +51,15 @@ export function LinhaSemPrazo({ item, hoje }: { item: ItemSemPrazo; hoje: DataIS
       />
     </LinhaItem>
   );
+}
+
+/**
+ * "sem atualização há N dias": linha discreta (mesmo estilo do apoio da linha) sob o item vencido ou travado cujo Status não
+ * muda há mais de urgencia.sem_atualizacao_dias. Não renderiza nada quando o item não está parado.
+ */
+export function ParadoHa({ item, hoje }: { item: ItemEdicao; hoje: DataISO }) {
+  const n = diasSemAtualizacao(item, hoje, getConfig());
+  return n === null ? null : <span className="mt-0.5 block">{textoSemAtualizacao(n)}</span>;
 }
 
 /** Texto do nível do item ("Atrasado há 3 dias", "Vence hoje", "Em dia"...), com a mesma cor da barra. */

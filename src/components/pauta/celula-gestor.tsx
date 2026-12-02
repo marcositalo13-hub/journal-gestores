@@ -13,6 +13,7 @@ export function CelulaGestor({
   href,
   contagens,
   nivel,
+  parados = 0,
   grande,
 }: {
   nome: string;
@@ -22,6 +23,8 @@ export function CelulaGestor({
   contagens: { atrasados: number; travados: number; semPrazo: number };
   /** pior nível entre os itens abertos do gestor (null: tudo em dia, sem selo) */
   nivel: NivelSelo | null;
+  /** itens vencidos ou travados sem atualização (mostrado como "N parados" quando > 0) */
+  parados?: number;
   grande?: boolean;
 }) {
   const selo = seloGestor(contagens, nivel);
@@ -48,6 +51,7 @@ export function CelulaGestor({
       <span className="block min-w-0">
         <span className={cn("block font-semibold leading-tight", grande ? "text-[1.0625rem]" : "text-[0.9375rem]")}>{primeiroEUltimo(nome)}</span>
         {areaCurta && <span className="mt-0.5 line-clamp-2 text-[0.8125rem] leading-snug text-tinta-2">{areaCurta}</span>}
+        {parados > 0 && <span className="mt-0.5 block text-[0.8125rem] leading-snug text-tinta-2">{parados} parados</span>}
       </span>
     </Link>
   );

@@ -5,7 +5,7 @@ import { Avatar } from "@/components/pauta/avatar";
 import { AlternarEquipe } from "@/components/pauta/alternar-equipe";
 import { ErroEdicao } from "@/components/pauta/atualizar";
 import { ConteudoLinha } from "@/components/pauta/linha";
-import { LinhaItem, LinhaSemPrazo, MetaItem, RotuloItem, Secao } from "@/components/pauta/secao";
+import { LinhaItem, LinhaSemPrazo, MetaItem, ParadoHa, RotuloItem, Secao } from "@/components/pauta/secao";
 import { dataPorExtenso, hoje } from "@/lib/calendario";
 import { getConfig } from "@/lib/config";
 import { montarCaderno, slugDe } from "@/lib/edicao/caderno";
@@ -109,7 +109,12 @@ export default async function PaginaCaderno({ params, searchParams }: PageProps<
                 <ConteudoLinha
                   item={item}
                   mostrarTipo={false}
-                  meta={<MetaItem item={item} extras={[`prazo ${dataCurta(item.data)}`]} />}
+                  meta={
+                    <>
+                      <MetaItem item={item} extras={[`prazo ${dataCurta(item.data)}`]} />
+                      <ParadoHa item={item} hoje={dia} />
+                    </>
+                  }
                   direita={<RotuloItem item={item} hoje={dia} />}
                 />
               </LinhaItem>
@@ -131,6 +136,7 @@ export default async function PaginaCaderno({ params, searchParams }: PageProps<
                       {motivo ?? "Sem motivo informado"}
                       <br />
                       <MetaItem item={item} extras={item.etapas ? [etapasTexto(item.etapas)] : []} />
+                      <ParadoHa item={item} hoje={dia} />
                     </>
                   }
                   direita={<RotuloItem item={item} hoje={dia} />}

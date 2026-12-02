@@ -34,6 +34,11 @@ export interface ItemJornal {
   /** só pagamentos: YYYY-MM-DD (coluna "Autorizado em") */
   autorizadoEm?: string;
   observacao?: string;
+  /**
+   * Só atividades: última atualização (ISO) = quando o Status mudou pela última vez (changed_at da coluna Status) ou,
+   * se a API não informou, o updated_at do item. Base do sinal "sem atualização".
+   */
+  atualizadoEm?: string;
   recorrencia?: string;
   chave?: string;
   etapas?: { total: number; concluidas: number };
@@ -130,6 +135,7 @@ export function montarItensJornal(quadros: QuadroLido[], cfg: JornalConfig = get
         ...(q.tipo === "pagamentos" && txt(it.valores["Autorizado por"]?.text) ? { autorizadoPor: txt(it.valores["Autorizado por"]?.text) } : {}),
         ...(q.tipo === "pagamentos" && it.valores["Autorizado em"]?.date ? { autorizadoEm: it.valores["Autorizado em"]!.date! } : {}),
         ...(txt(it.valores[tcfg.campo_motivo]?.text) ? { observacao: txt(it.valores[tcfg.campo_motivo]?.text) } : {}),
+        ...(q.tipo === "atividades" ? { atualizadoEm: it.statusAtualizadoEm ?? it.updatedAt } : {}),
         ...(txt(it.recorrencia) ? { recorrencia: txt(it.recorrencia) } : {}),
         ...(txt(it.chave) ? { chave: txt(it.chave) } : {}),
         ...(it.etapas ? { etapas: it.etapas } : {}),

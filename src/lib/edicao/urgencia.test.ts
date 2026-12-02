@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import raw from "../../../config/jornal.config.json";
 import { getConfig, validarConfig } from "../config";
 import { piorNivel } from "../niveis";
+import type { TipoQuadro } from "../config";
 import type { Categoria } from "./itens";
-import { limiteDeAtencao, nivelUrgencia, piorNivelAberto, rotuloUrgencia, textosLegenda } from "./urgencia";
+import { diasSemAtualizacao, limiteDeAtencao, nivelUrgencia, piorNivelAberto, rotuloUrgencia, textoSemAtualizacao, textosLegenda } from "./urgencia";
 
 const cfg = getConfig();
 const mk = (data: string | null, categoria: Categoria = "aberto", tipoQuadro?: string) => ({ data, categoria, tipoQuadro });
@@ -103,6 +104,54 @@ describe("pior nível", () => {
     expect(piorNivelAberto([mk("2026-11-19"), mk("2026-11-18"), mk(null)], HOJE, cfg)).toBe("vermelho");
     expect(piorNivelAberto([mk("2026-11-19"), mk("2026-11-10", "travado")], HOJE, cfg)).toBe("preto");
     expect(piorNivelAberto([], HOJE, cfg)).toBeNull();
+  });
+});
+
+describe("sinal 'sem atualização'", () => {
+  const HOJE = "2026-12-02"; // quarta
+  // atualizado há `d` dias corridos, ao meio-dia em São Paulo
+  const ha = (d: number) => `${new Date(Date.UTC(2026, 11, 2 - d, 15, 0, 0)).toISOString()}`;
+  const item = (o: { data?: string | null; categoria?: Categoria; atualizadoEm?: string; tipoQuadro?: TipoQuadro }) => ({ data: "2026-11-20" as string | null, categoria: "aberto" as Categoria, atualizadoEm: ha(5), tipoQuadro: "atividades" as TipoQuadro, ...o });
+
+  it("limite padrão 2: só passa de 2 dias corridos (2 não marca, 3 marca)", () => {
+    expect(cfg.urgencia.sem_atualizacao_dias).toBe(2);
+    expect(diasSemAtualizacao(item({ atualizadoEm: ha(0) }), HOJE, cfg)).toBeNull();
+    expect(diasSemAtualizacao(item({ atualizadoEm: ha(2) }), HOJE, cfg)).toBeNull();
+    expect(diasSemAtualizacao(item({ atualizadoEm: ha(3) }), HOJE, cfg)).toBe(3);
+    expect(diasSemAtualizacao(item({ atualizadoEm: ha(11) }), HOJE, cfg)).toBe(11);
+  });
+  it("limite da config: 0 marca já a partir de 1 dia; 1 marca a partir de 2", () => {
+    const c = (n: number) => ({ ...cfg, urgencia: { ...cfg.urgencia, sem_atualizacao_dias: n } });
+    expect(diasSemAtualizacao(item({ atualizadoEm: ha(1) }), HOJE, c(0))).toBe(1);
+    expect(diasSemAtualizacao(item({ atualizadoEm: ha(1) }), HOJE, c(1))).toBeNull();
+    expect(diasSemAtualizacao(item({ atualizadoEm: ha(2) }), HOJE, c(1))).toBe(2);
+  });
+  it("a contagem usa o dia de São Paulo (02h UTC ainda é o dia anterior aqui)", () => {
+    expect(diasSemAtualizacao(item({ atualizadoEm: "2026-11-29T02:00:00Z" }), HOJE, cfg)).toBe(4); // 28/11 em SP
+  });
+  it("vencido (preto) ou travado são marcados; travado sem prazo também", () => {
+    expect(diasSemAtualizacao(item({ data: "2026-12-01" }), HOJE, cfg)).toBe(5);
+    expect(diasSemAtualizacao(item({ categoria: "travado", data: "2026-12-20" }), HOJE, cfg)).toBe(5);
+    expect(diasSemAtualizacao(item({ categoria: "travado", data: null }), HOJE, cfg)).toBe(5);
+  });
+  it("em prazo (hoje, futuro, sem prazo), concluído, cancelado e pagamentos nunca são marcados", () => {
+    for (const data of ["2026-12-02", "2026-12-03", "2026-12-30", null]) expect(diasSemAtualizacao(item({ data }), HOJE, cfg), String(data)).toBeNull();
+    expect(diasSemAtualizacao(item({ categoria: "concluido" }), HOJE, cfg)).toBeNull();
+    expect(diasSemAtualizacao(item({ categoria: "cancelado" }), HOJE, cfg)).toBeNull();
+    expect(diasSemAtualizacao(item({ tipoQuadro: "pagamentos" }), HOJE, cfg)).toBeNull();
+  });
+  it("sem data de atualização (ou ilegível): sem sinal", () => {
+    expect(diasSemAtualizacao(item({ atualizadoEm: undefined }), HOJE, cfg)).toBeNull();
+    expect(diasSemAtualizacao(item({ atualizadoEm: "ontem" }), HOJE, cfg)).toBeNull();
+  });
+  it("texto: singular 'há 1 dia' e plural", () => {
+    expect(textoSemAtualizacao(1)).toBe("sem atualização há 1 dia");
+    expect(textoSemAtualizacao(3)).toBe("sem atualização há 3 dias");
+  });
+  it("a config valida sem_atualizacao_dias (inteiro >= 0; opcional)", () => {
+    expect(() => validarConfig({ ...raw, urgencia: { ...raw.urgencia, sem_atualizacao_dias: -1 } })).toThrow(/sem_atualizacao_dias/);
+    expect(() => validarConfig({ ...raw, urgencia: { ...raw.urgencia, sem_atualizacao_dias: 1.5 } })).toThrow(/sem_atualizacao_dias/);
+    expect(() => validarConfig({ ...raw, urgencia: { atencao_dias_uteis: 3 } })).not.toThrow();
   });
 });
 

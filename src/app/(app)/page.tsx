@@ -9,7 +9,7 @@ import { LegendaNiveis } from "@/components/pauta/legenda-niveis";
 import { ConteudoLinha } from "@/components/pauta/linha";
 import { Manchete } from "@/components/pauta/manchete";
 import { RotuloNivel } from "@/components/pauta/nivel";
-import { LinhaItem, LinhaSemPrazo, MetaItem, RotuloItem } from "@/components/pauta/secao";
+import { LinhaItem, LinhaSemPrazo, MetaItem, ParadoHa, RotuloItem } from "@/components/pauta/secao";
 import { NavegadorDias, type DiaNavegador } from "@/components/pauta/navegador-dias";
 import { dataPorExtenso, diasEntre, ehDiaUtil, tituloAvisoNaoUtil, type DataISO } from "@/lib/calendario";
 import { areaCurta, getConfig } from "@/lib/config";
@@ -122,7 +122,12 @@ export default async function PaginaHoje({ searchParams }: PageProps<"/">) {
                     <ConteudoLinha
                       item={item}
                       mostrarTipo={false}
-                      meta={<MetaItem item={item} />}
+                      meta={
+                        <>
+                          <MetaItem item={item} />
+                          <ParadoHa item={item} hoje={hoje} />
+                        </>
+                      }
                       direita={<RotuloNivel nivel="preto" rotulo={haDias(diasAtraso)} />}
                     />
                   </LinhaItem>
@@ -192,6 +197,7 @@ export default async function PaginaHoje({ searchParams }: PageProps<"/">) {
                           {motivo ?? "Sem motivo informado"}
                           <br />
                           <MetaItem item={item} extras={item.etapas ? [etapasTexto(item.etapas)] : []} />
+                          <ParadoHa item={item} hoje={hoje} />
                         </>
                       }
                       direita={<RotuloItem item={item} hoje={hoje} />}

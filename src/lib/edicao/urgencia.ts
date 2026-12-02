@@ -1,7 +1,7 @@
 // Níveis de urgência dos itens. Funções puras: tudo entra por argumento (item, hoje, config).
 // Dias úteis vêm de calendario.ts (fins de semana, feriados e, se configurado, facultativos).
-import { diasEntre, ehDiaUtil, proximoDiaUtil, somarDias, type DataISO } from "../calendario";
-import type { JornalConfig } from "../config";
+import { diasEntre, ehDiaUtil, hoje as hojeSP, proximoDiaUtil, somarDias, type DataISO } from "../calendario";
+import { semAtualizacaoDias, type JornalConfig } from "../config";
 import { piorNivel, type Nivel } from "../niveis";
 import { textoSemPrazo, type MotivoSemPrazo } from "../sem-prazo";
 import type { ItemEdicao } from "./itens";
@@ -64,6 +64,28 @@ export function rotuloUrgencia(item: ItemUrgencia, hoje: DataISO, cfg: JornalCon
   }
   return "Em dia";
 }
+
+/**
+ * Sinal "sem atualização": um item vencido (preto) ou travado, de atividades, cuja última atualização (Status mudou pela
+ * última vez; senão, updated_at do item) tem mais de `urgencia.sem_atualizacao_dias` dias corridos. Devolve N (dias
+ * corridos, no fuso de São Paulo) ou null. Item em prazo, concluído, cancelado ou de pagamentos nunca é marcado.
+ */
+export function diasSemAtualizacao(
+  item: Pick<ItemEdicao, "categoria" | "data" | "atualizadoEm" | "tipoQuadro">,
+  hoje: DataISO,
+  cfg: JornalConfig,
+): number | null {
+  if (item.tipoQuadro === "pagamentos" || !item.atualizadoEm) return null;
+  const vencido = item.data !== null && item.data < hoje && (item.categoria === "aberto" || item.categoria === "travado");
+  if (!vencido && item.categoria !== "travado") return null;
+  const t = new Date(item.atualizadoEm);
+  if (Number.isNaN(t.getTime())) return null;
+  const n = diasEntre(hojeSP(t, cfg), hoje);
+  return n > semAtualizacaoDias(cfg) ? n : null;
+}
+
+/** "sem atualização há 1 dia" / "sem atualização há N dias". */
+export const textoSemAtualizacao = (n: number) => `sem atualização há ${n} ${dia(n)}`;
 
 export interface Urgencia {
   nivel: Nivel | null;

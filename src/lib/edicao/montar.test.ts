@@ -332,6 +332,23 @@ describe("pagamentos ficam fora da edição de atividades", () => {
   });
 });
 
+describe("parados por gestor e fonte da última atualização", () => {
+  const HOJE = "2026-12-02";
+  it("conta vencidos/travados parados; o resto não conta", () => {
+    const velho = "2026-11-25T15:00:00Z";
+    const recente = "2026-12-01T15:00:00Z";
+    const itens = [
+      mk({ data: "2026-11-20", atualizadoEm: velho }), // parado
+      mk({ data: "2026-11-20", atualizadoEm: recente }), // vencido, mexeram ontem
+      mk({ data: "2026-12-10", atualizadoEm: velho }), // em prazo
+      mk({ data: "2026-12-10", categoria: "travado", status: "Travado", atualizadoEm: velho }), // travado parado
+    ];
+    const g = ed(itens, HOJE).gestores.find((x) => x.nome === "Solange Mata")!;
+    expect(g.parados).toBe(2);
+    expect(ed([mk({ data: "2026-12-10" })], HOJE).gestores.every((x) => x.parados === 0)).toBe(true);
+  });
+});
+
 describe("Contratos para análise", () => {
   const HOJE = "2026-11-10";
   const nda = (o: Partial<ItemJornal> = {}) => mk({ nome: "Assinatura NDA Embracon", tipo: "Contrato", data: "2026-11-11", dono: "Solange Mata", ...o });

@@ -20,6 +20,8 @@ export interface ValorApi {
   date?: string | null;
   number?: number | null;
   values?: { label: string }[] | null;
+  /** só em colunas status: quando o valor mudou pela última vez (ISO) */
+  updated_at?: string | null;
 }
 export interface SubitemApi {
   id: string;
@@ -128,6 +130,8 @@ export interface ItemNormalizado {
   valores: Record<string, Valor | null>;
   data: string | null;
   status: string | null;
+  /** quando a coluna Status mudou pela última vez (ISO); null se a API não informou */
+  statusAtualizadoEm?: string | null;
   recorrencia: string | null;
   chave: string | null;
   motivo: string | null;
@@ -166,7 +170,7 @@ export const ITEM_FIELDS = `
   group { id title }
   column_values {
     id text
-    ... on StatusValue { label }
+    ... on StatusValue { label updated_at }
     ... on DateValue { date }
     ... on NumbersValue { number }
     ... on DropdownValue { values { label } }
@@ -307,6 +311,7 @@ export function normalizarQuadro(qc: QuadroConfig, quadro: QuadroApi, itensApi: 
       valores,
       data: valores[tipoCfg.data]?.date ?? null,
       status: valores[tipoCfg.status]?.label ?? null,
+      statusAtualizadoEm: (idPorTitulo[tipoCfg.status] ? porId.get(idPorTitulo[tipoCfg.status]!)?.updated_at : null) ?? null,
       recorrencia: txt("Recorrência"),
       chave: txt("Chave"),
       motivo: txt(tipoCfg.campo_motivo),

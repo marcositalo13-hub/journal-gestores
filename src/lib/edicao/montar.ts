@@ -3,7 +3,7 @@ import { diasEntre, ehDiaUtil, proximoDiaUtil, rotuloDia, somarDias, type DataIS
 import { ehTipoAssinatura, type JornalConfig } from "../config";
 import type { ItemEdicao, ItemJornal, ItemSemPrazo } from "./itens";
 import { ORDEM_NIVEL } from "../niveis";
-import { nivelUrgencia, piorNivelAberto, type Nivel } from "./urgencia";
+import { diasSemAtualizacao, nivelUrgencia, piorNivelAberto, type Nivel } from "./urgencia";
 
 export interface ItemPendencia {
   item: ItemJornal;
@@ -62,6 +62,8 @@ export interface ResumoGestor {
   };
   /** o pior nível entre os itens abertos do gestor (null: tudo em dia) */
   nivel: Exclude<Nivel, "verde"> | null;
+  /** itens vencidos ou travados "sem atualização" (veja diasSemAtualizacao) */
+  parados: number;
   /** itens com data no mês corrente até hoje (sem cancelados) */
   mes: { concluidos: number; total: number };
 }
@@ -178,6 +180,7 @@ function resumirGestores(itens: ItemJornal[], semPrazo: ItemSemPrazo[], hoje: Da
       },
       mes: { concluidos: mes.filter((i) => i.categoria === "concluido").length, total: mes.length },
       nivel: piorNivelAberto([...meus, ...meusSemPrazo], hoje, cfg),
+      parados: [...meus, ...meusSemPrazo].filter((i) => diasSemAtualizacao(i, hoje, cfg) !== null).length,
     };
   };
   return [...cfg.gestores.map((g) => resumo(g.nome, g.area, g.reporta_a)), ...extras.map((d) => resumo(d, null, null))];

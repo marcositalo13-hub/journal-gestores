@@ -43,7 +43,12 @@ export interface PagamentosConfig {
 export interface Urgencia {
   /** itens com prazo nos próximos N dias úteis ficam em "amarelo" (atenção) */
   atencao_dias_uteis: number;
+  /** vencido ou travado sem mudança de Status há mais de N dias corridos: "sem atualização há N dias" (padrão 2) */
+  sem_atualizacao_dias?: number;
 }
+
+/** Limite do sinal "sem atualização" (padrão 2 dias corridos). */
+export const semAtualizacaoDias = (cfg: Pick<JornalConfig, "urgencia">): number => cfg.urgencia.sem_atualizacao_dias ?? 2;
 
 export interface Manchete {
   contrato_antecedencia_dias: number;
@@ -290,6 +295,8 @@ export function validarConfig(c: unknown): JornalConfig {
   if (typeof o.urgencia !== "object" || o.urgencia === null) erros.push(`"urgencia" deve ser objeto`);
   else if (typeof uc.atencao_dias_uteis !== "number" || !Number.isInteger(uc.atencao_dias_uteis) || uc.atencao_dias_uteis < 1) {
     erros.push(`urgencia.atencao_dias_uteis deve ser número inteiro >= 1`);
+  } else if (uc.sem_atualizacao_dias !== undefined && (typeof uc.sem_atualizacao_dias !== "number" || !Number.isInteger(uc.sem_atualizacao_dias) || uc.sem_atualizacao_dias < 0)) {
+    erros.push(`urgencia.sem_atualizacao_dias deve ser número inteiro >= 0`);
   }
   if (!Array.isArray(o.tipos_assinatura) || o.tipos_assinatura.length === 0 || !o.tipos_assinatura.every((t) => typeof t === "string" && t.trim() !== "")) {
     erros.push(`"tipos_assinatura" deve ser lista não vazia de textos`);

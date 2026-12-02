@@ -103,6 +103,18 @@ describe("documentos para assinatura (tipos_assinatura) e status vazio", () => {
   });
 });
 
+describe("última atualização (sinal 'sem atualização')", () => {
+  const q = (tipo: "atividades" | "pagamentos", o: Omit<Partial<ItemNormalizado>, "grupo">) => quadro(tipo, [item({ updatedAt: "2026-11-30T10:00:00Z", ...o })]);
+  it("atividades: changed_at do Status; sem ele, o updated_at do item", () => {
+    expect(itensDe([q("atividades", { statusAtualizadoEm: "2026-11-25T12:00:00Z" })])[0].atualizadoEm).toBe("2026-11-25T12:00:00Z");
+    expect(itensDe([q("atividades", { statusAtualizadoEm: null })])[0].atualizadoEm).toBe("2026-11-30T10:00:00Z");
+    expect(itensDe([q("atividades", {})])[0].atualizadoEm).toBe("2026-11-30T10:00:00Z");
+  });
+  it("pagamentos não recebem o campo", () => {
+    expect(itensDe([q("pagamentos", { statusAtualizadoEm: "2026-11-25T12:00:00Z" })])[0]).not.toHaveProperty("atualizadoEm");
+  });
+});
+
 describe("campos copiados", () => {
   it("pagamentos: valor, motivo da aprovação, observação, recorrência, chave; dono = diretor", () => {
     const [i] = itensDe([

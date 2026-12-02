@@ -33,7 +33,7 @@
   "considerar_facultativos_como_nao_util": true,
   "abas": {"pagamentos": true, "previa_para": ["marcos.porto@brbseguros.com.br"]},
   "pagamentos": {"aprovacao_diretor_a_partir_de": 100000},
-  "urgencia": {"atencao_dias_uteis": 3},
+  "urgencia": {"atencao_dias_uteis": 3, "sem_atualizacao_dias": 2},
   "notificacoes": {"janela_inicio": "07:00", "janela_fim": "20:00", "agrupar_minutos": 15, "novo_horas": 24},
   "manchete": {"contrato_antecedencia_dias": 10},
   "tipos_assinatura": ["Contrato", "Distrato"],
