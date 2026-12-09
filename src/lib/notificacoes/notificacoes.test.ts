@@ -192,15 +192,20 @@ describe("janela 07:00–20:00 (São Paulo)", () => {
   it("início da janela de hoje = 07:00 de São Paulo (10:00 UTC)", () => {
     expect(inicioDaJanelaDeHoje(sp("15:42"), cfg).toISOString()).toBe("2026-11-10T10:00:00.000Z");
   });
-  it("crons do vercel.json em UTC: envio a cada 5 min das 10h às 23h59 (07h–20h55 em SP) e resumo às 10:00 UTC", () => {
-    const v = JSON.parse(readFileSync(resolve(RAIZ, "vercel.json"), "utf8")) as { crons: { path: string; schedule: string }[] };
-    expect(v.crons).toEqual(
-      expect.arrayContaining([
-        { path: "/api/cron/coletar", schedule: "0 9-23 * * *" },
-        { path: "/api/cron/notificar", schedule: "*/5 10-23 * * *" },
-        { path: "/api/cron/resumo", schedule: "0 10 * * *" },
-      ]),
+  it("horários no agendador do Supabase em UTC: coleta de hora em hora, envio a cada 5 min das 10h às 23h59 (07h–20h55 em SP) e resumo às 10:00 UTC", () => {
+    const sql = readFileSync(resolve(RAIZ, "supabase/migrations/20261209000000_agendador_crons.sql"), "utf8");
+    const agendados = [...sql.matchAll(/cron\.schedule\('[^']+',\s*'([^']+)',\s*\$\$select public\.disparar_cron\('([^']+)'\)\$\$\)/g)].map(
+      (m) => ({ path: m[2], schedule: m[1] }),
     );
+    expect(agendados).toEqual([
+      { path: "/api/cron/coletar", schedule: "0 9-23 * * *" },
+      { path: "/api/cron/notificar", schedule: "*/5 10-23 * * *" },
+      { path: "/api/cron/resumo", schedule: "0 10 * * *" },
+    ]);
+  });
+  it("vercel.json sem crons: o plano grátis da Vercel recusa a publicação com cron mais de uma vez por dia", () => {
+    const v = JSON.parse(readFileSync(resolve(RAIZ, "vercel.json"), "utf8")) as { crons?: unknown[] };
+    expect(v.crons ?? []).toEqual([]);
   });
 });
 
