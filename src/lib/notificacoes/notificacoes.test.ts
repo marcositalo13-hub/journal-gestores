@@ -192,9 +192,10 @@ describe("janela 07:00–20:00 (São Paulo)", () => {
   it("início da janela de hoje = 07:00 de São Paulo (10:00 UTC)", () => {
     expect(inicioDaJanelaDeHoje(sp("15:42"), cfg).toISOString()).toBe("2026-11-10T10:00:00.000Z");
   });
+  // Cobre só a migração 20261209000000; uma migração futura que mude os horários precisa atualizar este teste.
   it("horários no agendador do Supabase em UTC: coleta de hora em hora, envio a cada 5 min das 10h às 23h59 (07h–20h55 em SP) e resumo às 10:00 UTC", () => {
     const sql = readFileSync(resolve(RAIZ, "supabase/migrations/20261209000000_agendador_crons.sql"), "utf8");
-    const agendados = [...sql.matchAll(/cron\.schedule\('[^']+',\s*'([^']+)',\s*\$\$select public\.disparar_cron\('([^']+)'\)\$\$\)/g)].map(
+    const agendados = [...sql.matchAll(/cron\.schedule\(\s*'[^']+',\s*'([^']+)',\s*\$\$\s*select\s+public\.disparar_cron\(\s*'([^']+)'\s*\)\s*\$\$\s*\)/g)].map(
       (m) => ({ path: m[2], schedule: m[1] }),
     );
     expect(agendados).toEqual([
