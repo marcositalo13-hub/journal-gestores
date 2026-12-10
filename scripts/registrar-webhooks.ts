@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { getConfig } from "../src/lib/config";
 import { mondayMutation, mondayQuery } from "../src/lib/monday/client";
 
-const PRODUCTION_URL = "https://journal-gestores-eight.vercel.app";
+const PRODUCTION_URL = "https://a-pauta.vercel.app"; // endereço do app na conta nova (09/12/2026)
 const EVENTOS = ["create_item", "change_column_value"] as const;
 const ARQUIVO = join(process.cwd(), ".env.local");
 
